@@ -133,6 +133,15 @@ class ColorifyViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * Clears the active swatch card on Home back to the serene blank state.
+     * If it was not yet saved by swiping left/right, it is discarded without persisting.
+     */
+    fun clearActiveSwatch() {
+        _activeSwatch.value = null
+        _isActiveSwatchSaved.value = false
+    }
+
     fun navigateToDetail(id: Long) {
         _selectedDetailId.value = id
         _currentDestination.value = AppDestination.DETAIL

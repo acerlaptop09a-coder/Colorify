@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.camera2.CaptureRequest
 import android.net.Uri
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
@@ -11,6 +12,10 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -165,6 +170,7 @@ fun CameraScannerScreen(
     )
 }
 
+@OptIn(ExperimentalCamera2Interop::class)
 @Composable
 private fun AutoLightScannerContent(
     displayType: DisplayType,
@@ -181,10 +187,11 @@ private fun AutoLightScannerContent(
     var useFrontCamera by remember { mutableStateOf(true) }
     var stage by remember { mutableStateOf(ScanStage.READY) }
     var activePhaseIndex by remember { mutableIntStateOf(0) }
-    var activePhase by remember { mutableStateOf(LightFlashPhase.AMBIENT) }
+    var activePhase by remember { mutableStateOf(LightFlashPhase.AMBIENT_PRE) }
     var solvedResult by remember { mutableStateOf<SpectralScanResult?>(null) }
     var cameraError by remember { mutableStateOf<String?>(null) }
     var lensFlipDegrees by remember { mutableFloatStateOf(0f) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
     // Remember original window brightness so it is always restored after flashing
     val originalBrightness = remember {
@@ -213,13 +220,28 @@ private fun AutoLightScannerContent(
         window.attributes = params
     }
 
+    fun setAeAwbLock(camera: Camera?, lock: Boolean): Boolean {
+        val cam = camera ?: return false
+        return try {
+            val options = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, lock)
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, lock)
+                .build()
+            Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(options)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     val isDisposed = remember { AtomicBoolean(false) }
 
-    // Restore brightness & release camera cleanly on exit
+    // Restore brightness, unlock AE/AWB, & release camera cleanly on exit
     DisposableEffect(Unit) {
         onDispose {
             isDisposed.set(true)
             isCollecting.set(false)
+            setAeAwbLock(boundCamera, false)
             setWindowBrightness(originalBrightness)
             runCatching {
                 val providerFuture = ProcessCameraProvider.getInstance(context)
@@ -305,7 +327,7 @@ private fun AutoLightScannerContent(
                     }
                 }
 
-                cameraProvider.bindToLifecycle(
+                boundCamera = cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     activeSelector,
                     preview,
@@ -317,12 +339,15 @@ private fun AutoLightScannerContent(
         }, ContextCompat.getMainExecutor(context))
     }
 
-    // Automatic multi-light spectral flash sequence (inspired by Yummy Orange on MacBook)
+    // Automatic multi-light spectral flash sequence with true AE/AWB lock after white reference
     LaunchedEffect(stage) {
         if (stage != ScanStage.FLASHING) return@LaunchedEffect
 
         val phaseResults = mutableMapOf<LightFlashPhase, RgbSample>()
+        var aeAwbLocked = false
         try {
+            // Ensure auto-exposure/AWB are unlocked initially so WHITE settles cleanly
+            setAeAwbLock(boundCamera, false)
             // Temporarily drive screen to peak luminance so the display illuminates the object
             setWindowBrightness(1.0f)
             val phases = LightFlashPhase.entries
@@ -353,20 +378,26 @@ private fun AutoLightScannerContent(
                     ?: latestSampleRef.get()
                     ?: RgbSample(255f, 255f, 255f)
                 phaseResults[phase] = avg
+
+                // Lock exposure and white balance right after WHITE so RGB/Warm/Cool/Post share identical gain
+                if (phase == LightFlashPhase.WHITE) {
+                    aeAwbLocked = setAeAwbLock(boundCamera, true)
+                }
             }
 
-            // Automatically solve the real intrinsic color — user does NOT pick manually
-            val result = SpectralColorSolver.solve(phaseResults, displayType)
+            // Automatically solve the real intrinsic color in linear light
+            val result = SpectralColorSolver.solve(phaseResults, displayType, aeAwbLocked)
             solvedResult = result
             stage = ScanStage.SOLVED
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         } finally {
             isCollecting.set(false)
+            setAeAwbLock(boundCamera, false)
             setWindowBrightness(originalBrightness)
         }
 
-        // Brief celebratory reveal so the user sees the auto-detected color before bouncing to Home
-        delay(680L)
+        // Readable reveal showing Raw vs Calibrated comparison before smoothly returning to Home
+        delay(1200L)
         solvedResult?.let { onColorSolved(it.reading) }
     }
 
@@ -426,6 +457,7 @@ private fun AutoLightScannerContent(
                         .clickable(role = Role.Button) {
                             scope.launch {
                                 isCollecting.set(false)
+                                setAeAwbLock(boundCamera, false)
                                 setWindowBrightness(originalBrightness)
                                 stage = ScanStage.READY
                             }
@@ -532,15 +564,62 @@ private fun AutoLightScannerContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(136.dp)
-                                .claySwatchSurface(
-                                    swatchColor = res.reading.composeColor,
-                                    cornerRadius = 28.dp,
-                                    elevationDp = 12.dp
+                        // Side-by-side Raw vs Calibrated comparison so real calibration is clearly visible
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(84.dp)
+                                        .claySwatchSurface(
+                                            swatchColor = res.rawReading.composeColor,
+                                            cornerRadius = 22.dp,
+                                            elevationDp = 8.dp
+                                        )
                                 )
-                        )
+                                Text(
+                                    text = stringResource(R.string.scanner_raw_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = res.rawReading.hexCode,
+                                    style = MonoSmallStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(112.dp)
+                                        .claySwatchSurface(
+                                            swatchColor = res.reading.composeColor,
+                                            cornerRadius = 26.dp,
+                                            elevationDp = 14.dp
+                                        )
+                                )
+                                Text(
+                                    text = stringResource(R.string.scanner_calibrated_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = res.reading.hexCode,
+                                    style = MonoSmallStyle,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -557,8 +636,37 @@ private fun AutoLightScannerContent(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (res.aeAwbLocked) {
+                                Text(
+                                    text = stringResource(R.string.scanner_ae_awb_locked),
+                                    style = MonoSmallStyle,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            if (res.driftCorrected) {
+                                Text(
+                                    text = stringResource(R.string.scanner_drift_corrected),
+                                    style = MonoSmallStyle,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
                         Text(
-                            text = "${res.reading.hexCode} · Light lock ${res.lightLockPercent}%",
+                            text = "Light lock ${res.lightLockPercent}%",
                             style = MonoMediumStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -768,7 +876,7 @@ private fun AutoLightScannerContent(
                         onClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                             activePhaseIndex = 0
-                            activePhase = LightFlashPhase.AMBIENT
+                            activePhase = LightFlashPhase.AMBIENT_PRE
                             stage = ScanStage.FLASHING
                         },
                         modifier = Modifier.fillMaxWidth(),

@@ -7,6 +7,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -95,48 +96,53 @@ fun DisplaySetupScreen(
                 .fillMaxSize()
                 .widthIn(max = 520.dp)
                 .align(Alignment.Center)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar: Step pill, Centered Colorify Title, Skip & Theme Toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            // Top Bar matching reference screenshot: 1 / 1 | Colorify | Skip + Theme Toggle
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 52.dp)
             ) {
                 Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clayCardSurface(
-                                cornerRadius = 999.dp,
-                                backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                elevationDp = 8.dp
-                            )
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.setup_step_indicator),
-                            style = MonoSmallStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .clayCardSurface(
+                            cornerRadius = 999.dp,
+                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            elevationDp = 10.dp
                         )
-                    }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.setup_step_indicator),
+                        style = MonoSmallStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
-                BrandPill()
+                BrandPill(modifier = Modifier.align(Alignment.Center))
 
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    val skipInteraction = remember { MutableInteractionSource() }
+                    val skipPressed by skipInteraction.collectIsPressedAsState()
                     Box(
                         modifier = Modifier
                             .testTag("setup_skip_button")
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .bounceScaleOnPress(pressed = skipPressed, pressedScale = 0.90f)
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable(role = Role.Button, onClick = onSkip)
+                            .clickable(
+                                interactionSource = skipInteraction,
+                                indication = ripple(bounded = true),
+                                role = Role.Button,
+                                onClick = onSkip
+                            )
                             .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -164,9 +170,9 @@ fun DisplaySetupScreen(
             ) {
                 AnimatedVisibility(
                     visible = visible,
-                    enter = fadeIn() + slideInVertically(
-                        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow),
-                        initialOffsetY = { it / 3 }
+                    enter = fadeIn(tween(280)) + slideInVertically(
+                        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+                        initialOffsetY = { it / 4 }
                     )
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -183,16 +189,16 @@ fun DisplaySetupScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(26.dp))
 
-                // Claymorphic Display Options Card
+                // Outer Puffy Clay Options Card
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clayCardSurface(
                             cornerRadius = 32.dp,
                             backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-                            elevationDp = 18.dp
+                            elevationDp = 22.dp
                         )
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -201,15 +207,14 @@ fun DisplaySetupScreen(
                     for (rowIndex in types.indices step 2) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             types.subList(rowIndex, minOf(rowIndex + 2, types.size))
                                 .forEachIndexed { colIndex, displayType ->
-                                    val staggerIndex = rowIndex + colIndex
                                     DisplayOptionTile(
                                         displayType = displayType,
                                         isSelected = selectedType == displayType,
-                                        staggerDelayMs = staggerIndex * 55L,
+                                        staggerDelayMs = (rowIndex + colIndex) * 45L,
                                         onClick = { onSelectType(displayType) },
                                         modifier = Modifier.weight(1f)
                                     )
@@ -217,13 +222,13 @@ fun DisplaySetupScreen(
                         }
                     }
 
-                    // Live Calibration Summary Row
+                    // Profile Summary Row
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(22.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -247,9 +252,10 @@ fun DisplaySetupScreen(
                             targetState = selectedType.summaryLabel,
                             transitionSpec = {
                                 (scaleIn(
-                                    animationSpec = ColorifyMotion.BounceSpring,
-                                    initialScale = 0.8f
-                                ) + fadeIn()) togetherWith (scaleOut(targetScale = 0.85f) + fadeOut())
+                                    animationSpec = ColorifyMotion.SnappyBounceSpring,
+                                    initialScale = 0.82f
+                                ) + fadeIn(tween(180))) togetherWith
+                                    (scaleOut(targetScale = 0.86f) + fadeOut(tween(120)))
                             },
                             label = "profile_summary_anim"
                         ) { summary ->
@@ -263,7 +269,7 @@ fun DisplaySetupScreen(
                 }
             }
 
-            // Bottom Primary CTA
+            // Bottom Full-Width Primary CTA Pill
             ClayPrimaryButton(
                 text = stringResource(R.string.action_continue),
                 onClick = onContinue,
@@ -271,6 +277,7 @@ fun DisplaySetupScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(bottom = 8.dp),
+                verticalPadding = 16.dp,
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -304,16 +311,17 @@ private fun DisplayOptionTile(
     }
 
     val enterScale by animateFloatAsState(
-        targetValue = if (appeared) 1f else 0.72f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (appeared) 1f else 0.76f,
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow),
         label = "tile_enter_scale"
     )
     val enterAlpha by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(260),
         label = "tile_enter_alpha"
     )
     val selectedPop by animateFloatAsState(
-        targetValue = if (isSelected) 1.03f else 1f,
+        targetValue = if (isSelected) 1.02f else 1f,
         animationSpec = ColorifyMotion.SnappyBounceSpring,
         label = "tile_selected_pop"
     )
@@ -323,7 +331,7 @@ private fun DisplayOptionTile(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        animationSpec = ColorifyMotion.ColorSpring,
+        animationSpec = ColorifyMotion.ColorTween,
         label = "tile_bg"
     )
     val titleColor by animateColorAsState(
@@ -332,7 +340,7 @@ private fun DisplayOptionTile(
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        animationSpec = ColorifyMotion.ColorSpring,
+        animationSpec = ColorifyMotion.ColorTween,
         label = "tile_fg"
     )
     val subColor by animateColorAsState(
@@ -341,14 +349,14 @@ private fun DisplayOptionTile(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = ColorifyMotion.ColorSpring,
+        animationSpec = ColorifyMotion.ColorTween,
         label = "tile_sub_fg"
     )
 
     Column(
         modifier = modifier
             .testTag("display_option_${displayType.name.lowercase()}")
-            .defaultMinSize(minHeight = 76.dp)
+            .defaultMinSize(minHeight = 82.dp)
             .graphicsLayer {
                 scaleX = enterScale * selectedPop
                 scaleY = enterScale * selectedPop
@@ -359,7 +367,7 @@ private fun DisplayOptionTile(
                 cornerRadius = 24.dp,
                 backgroundColor = bgColor,
                 isActive = isSelected,
-                elevationDp = if (isSelected) 12.dp else 8.dp
+                elevationDp = if (isSelected) 14.dp else 10.dp
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -370,7 +378,7 @@ private fun DisplayOptionTile(
                 onClick()
             }
             .semantics { selected = isSelected }
-            .padding(14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
@@ -386,8 +394,8 @@ private fun DisplayOptionTile(
             )
             AnimatedVisibility(
                 visible = isSelected,
-                enter = scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn(),
-                exit = scaleOut() + fadeOut()
+                enter = scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn(tween(150)),
+                exit = scaleOut() + fadeOut(tween(120))
             ) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,

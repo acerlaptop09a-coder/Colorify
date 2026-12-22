@@ -32,10 +32,14 @@
     <string name="saved_empty_subtitle">Every swatch you capture stays strictly local on this device.</string>
     <string name="scanner_title">Light Scanner</string>
     <string name="scanner_hint">Hold item close to the top screen</string>
-    <string name="scanner_auto_note">The app will flash white, RGB, warm &amp; cool light automatically to detect its real color.</string>
+    <string name="scanner_auto_note">Uses pre/post room-light subtraction, AE/AWB lock, and RGB/warm/cool flashes to measure real surface color.</string>
     <string name="scanner_start_flash">Start light scan</string>
     <string name="scanner_cancel_flash">Cancel</string>
     <string name="scanner_frozen">Sample locked</string>
+    <string name="scanner_raw_label">Raw</string>
+    <string name="scanner_calibrated_label">Calibrated</string>
+    <string name="scanner_ae_awb_locked">AE/AWB Locked</string>
+    <string name="scanner_drift_corrected">Drift Corrected</string>
     <string name="scanner_permission_title">Camera access needed</string>
     <string name="scanner_permission_body">Colorify uses your front camera strictly on-device with screen lighting to measure true surface color. Nothing is recorded or uploaded.</string>
     <string name="scanner_front_lens">Front lens</string>

@@ -3,14 +3,18 @@ package com.example.ui.components
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +26,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,12 +36,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,12 +56,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -75,64 +81,78 @@ import com.example.R
 import com.example.ui.theme.LocalClayPalette
 
 /**
- * Shared spring bounce specifications for Colorify tactile motion.
+ * Shared spring & easing specs for smooth A-to-Z Colorify motion.
  */
 object ColorifyMotion {
     val BounceSpring = spring<Float>(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
+        dampingRatio = 0.58f,
         stiffness = Spring.StiffnessMediumLow
     )
     val SnappyBounceSpring = spring<Float>(
-        dampingRatio = 0.52f,
+        dampingRatio = 0.50f,
         stiffness = Spring.StiffnessMedium
     )
     val GentleSpring = spring<Float>(
-        dampingRatio = 0.68f,
+        dampingRatio = 0.72f,
         stiffness = Spring.StiffnessLow
     )
-    val ColorSpring = spring<Color>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
+    val SmoothSlideDp = spring<Dp>(
+        dampingRatio = 0.68f,
+        stiffness = 380f
+    )
+    val ColorTween = tween<Color>(
+        durationMillis = 320,
+        easing = FastOutSlowInEasing
     )
 }
 
 /**
- * Applies Chroma Cream claymorphism: soft diffused outer shadow + top-left inner highlight + bottom-right inner shadow.
+ * Renders true 3-layer Chroma Cream pillowy claymorphism matching the attached reference screens:
+ * 1. Diffused warm outer drop shadow below the surface
+ * 2. Soft puffy top-left inner highlight cushion
+ * 3. Deep warm bottom-right inner bevel shadow
  */
 fun Modifier.claySurface(
     cornerRadius: Dp,
     backgroundColor: Color,
     isActive: Boolean = false,
     elevationDp: Dp = 14.dp,
-    highlightAlphaScale: Float = 1f,
     shadowColorOverride: Color? = null,
     highlightColorOverride: Color? = null,
     innerShadowColorOverride: Color? = null
 ): Modifier = this.then(
     Modifier
         .drawBehind {
-            val radiusPx = cornerRadius.toPx()
+            val radiusPx = cornerRadius.toPx().coerceAtMost(size.minDimension / 2f)
             val shadowPx = elevationDp.toPx()
             val outerColor = shadowColorOverride ?: Color.Black.copy(alpha = 0.14f)
             drawIntoCanvas { canvas ->
-                val paint = Paint().asFrameworkPaint().apply {
+                val mainShadow = Paint().asFrameworkPaint().apply {
                     isAntiAlias = true
                     color = android.graphics.Color.TRANSPARENT
                     setShadowLayer(
-                        shadowPx,
+                        shadowPx * 1.15f,
                         0f,
-                        shadowPx * 0.42f,
+                        shadowPx * 0.45f,
                         outerColor.toArgb()
                     )
                 }
                 canvas.nativeCanvas.drawRoundRect(
-                    0f,
-                    0f,
-                    size.width,
-                    size.height,
-                    radiusPx,
-                    radiusPx,
-                    paint
+                    0f, 0f, size.width, size.height, radiusPx, radiusPx, mainShadow
+                )
+
+                val softAmbient = Paint().asFrameworkPaint().apply {
+                    isAntiAlias = true
+                    color = android.graphics.Color.TRANSPARENT
+                    setShadowLayer(
+                        shadowPx * 0.55f,
+                        0f,
+                        shadowPx * 0.2f,
+                        outerColor.copy(alpha = (outerColor.alpha * 0.65f).coerceIn(0f, 1f)).toArgb()
+                    )
+                }
+                canvas.nativeCanvas.drawRoundRect(
+                    0f, 0f, size.width, size.height, radiusPx, radiusPx, softAmbient
                 )
             }
         }
@@ -140,10 +160,10 @@ fun Modifier.claySurface(
         .background(backgroundColor)
         .drawWithContent {
             drawContent()
-            val radiusPx = cornerRadius.toPx()
-            val path = Path().apply {
+            val radiusPx = cornerRadius.toPx().coerceAtMost(size.minDimension / 2f)
+            val clip = Path().apply {
                 addRoundRect(
-                    androidx.compose.ui.geometry.RoundRect(
+                    RoundRect(
                         left = 0f,
                         top = 0f,
                         right = size.width,
@@ -152,38 +172,48 @@ fun Modifier.claySurface(
                     )
                 )
             }
-            val hi = (highlightColorOverride ?: Color.White.copy(alpha = if (isActive) 0.25f else 0.72f))
-                .let { it.copy(alpha = (it.alpha * highlightAlphaScale).coerceIn(0f, 1f)) }
-            val lo = innerShadowColorOverride ?: Color.Black.copy(alpha = if (isActive) 0.30f else 0.12f)
 
-            clipPath(path) {
-                // Soft diagonal top-left specular bevel
+            val hi = highlightColorOverride ?: Color.White.copy(alpha = if (isActive) 0.26f else 0.78f)
+            val lo = innerShadowColorOverride ?: Color.Black.copy(alpha = if (isActive) 0.34f else 0.16f)
+
+            clipPath(clip) {
+                // Wide soft inner top-left specular cushion
                 drawRoundRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(hi, Color.Transparent),
+                        colors = listOf(hi, hi.copy(alpha = hi.alpha * 0.28f), Color.Transparent),
                         start = Offset.Zero,
-                        end = Offset(size.width * 0.45f, size.height * 0.45f)
+                        end = Offset(size.width * 0.58f, size.height * 0.58f)
                     ),
                     cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 16.dp.toPx())
                 )
-                // Soft underside bottom-right clay bevel
+                // Wide soft inner bottom-right clay bevel
                 drawRoundRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, lo),
-                        start = Offset(size.width * 0.52f, size.height * 0.52f),
+                        colors = listOf(Color.Transparent, lo.copy(alpha = lo.alpha * 0.32f), lo),
+                        start = Offset(size.width * 0.42f, size.height * 0.42f),
                         end = Offset(size.width, size.height)
                     ),
                     cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 16.dp.toPx())
                 )
-                // Crisp subtle inner rim
+                // Crisp subtle pillow sheen line along the top-left inner rim
                 drawRoundRect(
-                    color = hi.copy(alpha = hi.alpha * 0.45f),
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            hi.copy(alpha = (hi.alpha * 0.9f).coerceIn(0f, 1f)),
+                            Color.Transparent
+                        ),
+                        start = Offset.Zero,
+                        end = Offset(size.width * 0.65f, size.height * 0.65f)
+                    ),
                     topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-                    size = Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
+                    size = Size(
+                        (size.width - 2.dp.toPx()).coerceAtLeast(0f),
+                        (size.height - 2.dp.toPx()).coerceAtLeast(0f)
+                    ),
                     cornerRadius = CornerRadius((radiusPx - 1.dp.toPx()).coerceAtLeast(0f)),
-                    style = Stroke(width = 1.2.dp.toPx())
+                    style = Stroke(width = 2.dp.toPx())
                 )
             }
         }
@@ -194,7 +224,7 @@ fun Modifier.clayCardSurface(
     cornerRadius: Dp = 32.dp,
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     isActive: Boolean = false,
-    elevationDp: Dp = 16.dp
+    elevationDp: Dp = 18.dp
 ): Modifier {
     val clay = LocalClayPalette.current
     return claySurface(
@@ -212,16 +242,20 @@ fun Modifier.clayCardSurface(
 fun Modifier.claySwatchSurface(
     swatchColor: Color,
     cornerRadius: Dp = 24.dp,
-    elevationDp: Dp = 10.dp
+    elevationDp: Dp = 12.dp
 ): Modifier {
     val luminance = 0.299f * swatchColor.red + 0.587f * swatchColor.green + 0.114f * swatchColor.blue
-    val hiAlpha = if (luminance > 0.78f) 0.90f else 0.40f
-    val loAlpha = if (luminance > 0.78f) 0.22f else 0.28f
+    val hiAlpha = if (luminance > 0.80f) 0.95f else 0.44f
+    val loAlpha = if (luminance > 0.80f) 0.24f else 0.30f
     return claySurface(
         cornerRadius = cornerRadius,
         backgroundColor = swatchColor,
         elevationDp = elevationDp,
-        shadowColorOverride = swatchColor.copy(alpha = if (luminance > 0.85f) 0.18f else 0.32f),
+        shadowColorOverride = if (luminance > 0.85f) {
+            Color(0x2B443627)
+        } else {
+            swatchColor.copy(alpha = 0.34f)
+        },
         highlightColorOverride = Color.White.copy(alpha = hiAlpha),
         innerShadowColorOverride = Color(0xFF2B2219).copy(alpha = loAlpha)
     )
@@ -256,7 +290,7 @@ fun BrandPill(
                 cornerRadius = 999.dp,
                 backgroundColor = bg,
                 isActive = true,
-                elevationDp = 12.dp
+                elevationDp = 14.dp
             )
             .padding(horizontal = 24.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
@@ -293,7 +327,7 @@ fun ClayIconButton(
                 cornerRadius = 999.dp,
                 backgroundColor = containerColor,
                 isActive = isActive,
-                elevationDp = 10.dp
+                elevationDp = 12.dp
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -327,13 +361,13 @@ fun ThemeTogglePill(
         AnimatedContent(
             targetState = isDarkMode,
             transitionSpec = {
-                (scaleIn(animationSpec = ColorifyMotion.BounceSpring, initialScale = 0.5f) + fadeIn()) togetherWith
-                    (scaleOut(targetScale = 0.5f) + fadeOut())
+                (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring, initialScale = 0.45f) + fadeIn(tween(180))) togetherWith
+                    (scaleOut(targetScale = 0.45f) + fadeOut(tween(140)))
             },
             label = "theme_icon_anim"
         ) { dark ->
             Icon(
-                imageVector = if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                imageVector = if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(20.dp)
@@ -375,6 +409,8 @@ fun ClayPrimaryButton(
     trailingIcon: (@Composable () -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    horizontalPadding: Dp = 26.dp,
+    verticalPadding: Dp = 14.dp,
     enabled: Boolean = true,
     testTag: String? = null
 ) {
@@ -383,20 +419,21 @@ fun ClayPrimaryButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.5f,
+        animationSpec = tween(220),
         label = "btn_alpha"
     )
 
     Row(
         modifier = modifier
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .defaultMinSize(minHeight = 52.dp)
+            .defaultMinSize(minHeight = 50.dp)
             .graphicsLayer { this.alpha = alpha }
-            .bounceScaleOnPress(pressed = pressed && enabled, pressedScale = 0.94f)
+            .bounceScaleOnPress(pressed = pressed && enabled, pressedScale = 0.93f)
             .clayCardSurface(
                 cornerRadius = 999.dp,
                 backgroundColor = containerColor,
                 isActive = true,
-                elevationDp = 12.dp
+                elevationDp = 14.dp
             )
             .clickable(
                 enabled = enabled,
@@ -407,7 +444,7 @@ fun ClayPrimaryButton(
                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                 onClick()
             }
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -431,6 +468,10 @@ enum class BottomTab {
     HOME, SAVED
 }
 
+/**
+ * Floating claymorphic pill navigation dock with a single sliding active capsule that glides
+ * smoothly left and right between Home and Saved tabs.
+ */
 @Composable
 fun FloatingClayNavDock(
     selectedTab: BottomTab,
@@ -438,6 +479,20 @@ fun FloatingClayNavDock(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val homeSelected = selectedTab == BottomTab.HOME
+
+    // Shared active pill glides seamlessly across the dock track
+    val activePillWidth by animateDpAsState(
+        targetValue = if (homeSelected) 118.dp else 118.dp,
+        animationSpec = ColorifyMotion.SmoothSlideDp,
+        label = "dock_pill_w"
+    )
+    val activePillOffsetX by animateDpAsState(
+        targetValue = if (homeSelected) 0.dp else 52.dp,
+        animationSpec = ColorifyMotion.SmoothSlideDp,
+        label = "dock_pill_x"
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -445,92 +500,101 @@ fun FloatingClayNavDock(
             .padding(top = 8.dp, bottom = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .clayCardSurface(
                     cornerRadius = 999.dp,
                     backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     isActive = false,
-                    elevationDp = 14.dp
+                    elevationDp = 16.dp
                 )
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(6.dp)
         ) {
-            NavDockItem(
-                label = stringResource(R.string.nav_home),
-                isSelected = selectedTab == BottomTab.HOME,
-                selectedIcon = Icons.Rounded.Home,
-                unselectedIcon = Icons.Outlined.Home,
-                testTag = "nav_home_tab",
-                onClick = {
-                    if (selectedTab != BottomTab.HOME) {
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        onSelectTab(BottomTab.HOME)
-                    }
-                }
+            // Sliding puffy active clay pill underneath the tab icons/labels
+            Box(
+                modifier = Modifier
+                    .offset(x = activePillOffsetX)
+                    .width(activePillWidth)
+                    .height(48.dp)
+                    .clayCardSurface(
+                        cornerRadius = 999.dp,
+                        backgroundColor = MaterialTheme.colorScheme.primary,
+                        isActive = true,
+                        elevationDp = 12.dp
+                    )
             )
-            NavDockItem(
-                label = stringResource(R.string.nav_saved),
-                isSelected = selectedTab == BottomTab.SAVED,
-                selectedIcon = Icons.Rounded.Bookmark,
-                unselectedIcon = Icons.Outlined.BookmarkBorder,
-                testTag = "nav_saved_tab",
-                onClick = {
-                    if (selectedTab != BottomTab.SAVED) {
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        onSelectTab(BottomTab.SAVED)
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                DockTabSlot(
+                    label = stringResource(R.string.nav_home),
+                    isSelected = homeSelected,
+                    selectedIcon = Icons.Rounded.Home,
+                    unselectedIcon = Icons.Outlined.Home,
+                    widthDp = if (homeSelected) 118.dp else 52.dp,
+                    testTag = "nav_home_tab",
+                    onClick = {
+                        if (!homeSelected) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onSelectTab(BottomTab.HOME)
+                        }
                     }
-                }
-            )
+                )
+                DockTabSlot(
+                    label = stringResource(R.string.nav_saved),
+                    isSelected = !homeSelected,
+                    selectedIcon = Icons.Rounded.Bookmark,
+                    unselectedIcon = Icons.Outlined.BookmarkBorder,
+                    widthDp = if (!homeSelected) 118.dp else 52.dp,
+                    testTag = "nav_saved_tab",
+                    onClick = {
+                        if (homeSelected) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onSelectTab(BottomTab.SAVED)
+                        }
+                    }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun NavDockItem(
+private fun DockTabSlot(
     label: String,
     isSelected: Boolean,
     selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
     unselectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    widthDp: Dp,
     testTag: String,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = ColorifyMotion.ColorSpring,
-        label = "tab_bg"
+    val animatedWidth by animateDpAsState(
+        targetValue = widthDp,
+        animationSpec = ColorifyMotion.SmoothSlideDp,
+        label = "dock_slot_width"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = ColorifyMotion.ColorSpring,
-        label = "tab_fg"
-    )
-    val horizPadding by animateDpAsState(
-        targetValue = if (isSelected) 22.dp else 12.dp,
-        animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMedium),
-        label = "tab_pad"
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = ColorifyMotion.ColorTween,
+        label = "dock_slot_fg"
     )
 
     Row(
         modifier = Modifier
             .testTag(testTag)
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .width(animatedWidth)
+            .height(48.dp)
             .bounceScaleOnPress(pressed = pressed, pressedScale = 0.90f)
-            .then(
-                if (isSelected) {
-                    Modifier.clayCardSurface(
-                        cornerRadius = 999.dp,
-                        backgroundColor = containerColor,
-                        isActive = true,
-                        elevationDp = 10.dp
-                    )
-                } else {
-                    Modifier.clip(CircleShape)
-                }
-            )
+            .clip(CircleShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = contentColor),
@@ -540,29 +604,43 @@ private fun NavDockItem(
             .semantics {
                 this.selected = isSelected
                 this.contentDescription = label
-            }
-            .padding(horizontal = horizPadding, vertical = 12.dp),
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (isSelected) selectedIcon else unselectedIcon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(20.dp)
-        )
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isSelected,
-            enter = fadeIn() + scaleIn(animationSpec = ColorifyMotion.BounceSpring, initialScale = 0.7f),
-            exit = fadeOut() + scaleOut(targetScale = 0.7f)
-        ) {
-            Row {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = contentColor
-                )
+        AnimatedContent(
+            targetState = isSelected,
+            transitionSpec = {
+                (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring, initialScale = 0.7f) + fadeIn(tween(150))) togetherWith
+                    (scaleOut(targetScale = 0.7f) + fadeOut(tween(120)))
+            },
+            label = "dock_icon_morph"
+        ) { active ->
+            Icon(
+                imageVector = if (active) selectedIcon else unselectedIcon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        AnimatedContent(
+            targetState = isSelected,
+            transitionSpec = {
+                (slideInHorizontally(tween(220)) { it / 2 } + fadeIn(tween(200))) togetherWith
+                    (slideOutHorizontally(tween(140)) { it / 2 } + fadeOut(tween(120)))
+            },
+            label = "dock_label_slide"
+        ) { active ->
+            if (active) {
+                Row {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = contentColor,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

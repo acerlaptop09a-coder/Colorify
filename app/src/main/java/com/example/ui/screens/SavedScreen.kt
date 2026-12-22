@@ -3,7 +3,9 @@ package com.example.ui.screens
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -24,20 +26,20 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -97,11 +100,12 @@ fun SavedScreen(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar: Centered Colorify Title
+            // Top Bar matching reference screenshot: Centered Colorify Title
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 12.dp),
+                    .padding(top = 14.dp, bottom = 8.dp)
+                    .defaultMinSize(minHeight = 52.dp),
                 contentAlignment = Alignment.Center
             ) {
                 BrandPill()
@@ -111,7 +115,7 @@ fun SavedScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                    .padding(horizontal = 4.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -120,15 +124,23 @@ fun SavedScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = if (savedColors.size == 1) "1 color" else "${savedColors.size} colors",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                AnimatedContent(
+                    targetState = if (savedColors.size == 1) "1 color" else "${savedColors.size} colors",
+                    transitionSpec = {
+                        (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring, initialScale = 0.8f) + fadeIn()) togetherWith
+                            (scaleOut(targetScale = 0.8f) + fadeOut())
+                    },
+                    label = "saved_count_anim"
+                ) { countText ->
+                    Text(
+                        text = countText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             if (savedColors.isEmpty()) {
-                // Calm strictly-empty claymorphic state
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -142,9 +154,9 @@ fun SavedScreen(
                             .clayCardSurface(
                                 cornerRadius = 32.dp,
                                 backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-                                elevationDp = 16.dp
+                                elevationDp = 22.dp
                             )
-                            .padding(horizontal = 28.dp, vertical = 36.dp),
+                            .padding(horizontal = 28.dp, vertical = 38.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -154,7 +166,7 @@ fun SavedScreen(
                                 .clayCardSurface(
                                     cornerRadius = 22.dp,
                                     backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    elevationDp = 8.dp
+                                    elevationDp = 10.dp
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -184,7 +196,7 @@ fun SavedScreen(
                             onClick = onScanFirstColor,
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.PhotoCamera,
+                                    imageVector = Icons.Outlined.PhotoCamera,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(18.dp)
@@ -199,15 +211,16 @@ fun SavedScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 104.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = savedColors,
-                        key = { it.id }
-                    ) { item ->
+                        key = { _, item -> item.id }
+                    ) { index, item ->
                         SavedColorRow(
                             item = item,
+                            staggerDelayMs = (index.coerceAtMost(8)) * 40L,
                             onClick = { onSelectColor(item.id) },
                             onCopy = {
                                 copyToClipboard(context, "HEX", item.hexCode)
@@ -227,13 +240,15 @@ fun SavedScreen(
                 }
             }
 
-            // Bottom Floating Pill Navigation Dock
-            FloatingClayNavDock(
-                selectedTab = BottomTab.SAVED,
-                onSelectTab = { tab ->
-                    if (tab == BottomTab.HOME) onNavigateHome()
-                }
-            )
+            // Empty state spacer so centered card clears shared floating dock
+            if (savedColors.isEmpty()) {
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .height(82.dp)
+                )
+            }
         }
     }
 }
@@ -241,6 +256,7 @@ fun SavedScreen(
 @Composable
 private fun SavedColorRow(
     item: SavedColorEntity,
+    staggerDelayMs: Long,
     onClick: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
@@ -250,6 +266,12 @@ private fun SavedColorRow(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     var copied by remember { mutableStateOf(false) }
+    var appeared by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(staggerDelayMs)
+        appeared = true
+    }
 
     LaunchedEffect(copied) {
         if (copied) {
@@ -258,17 +280,33 @@ private fun SavedColorRow(
         }
     }
 
+    val enterScale by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0.90f,
+        animationSpec = ColorifyMotion.BounceSpring,
+        label = "saved_row_scale"
+    )
+    val enterAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(220),
+        label = "saved_row_alpha"
+    )
+
     val swatchColor = Color(item.red / 255f, item.green / 255f, item.blue / 255f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .testTag("saved_item_${item.id}")
+            .graphicsLayer {
+                scaleX = enterScale
+                scaleY = enterScale
+                alpha = enterAlpha
+            }
             .bounceScaleOnPress(pressed = pressed, pressedScale = 0.96f)
             .clayCardSurface(
-                cornerRadius = 28.dp,
+                cornerRadius = 32.dp,
                 backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-                elevationDp = 14.dp
+                elevationDp = 18.dp
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -278,13 +316,13 @@ private fun SavedColorRow(
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 onClick()
             }
-            .padding(14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -292,11 +330,11 @@ private fun SavedColorRow(
                     .size(56.dp)
                     .claySwatchSurface(
                         swatchColor = swatchColor,
-                        cornerRadius = 18.dp,
-                        elevationDp = 8.dp
+                        cornerRadius = 20.dp,
+                        elevationDp = 10.dp
                     )
             )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = item.hexCode,
                     style = MonoMediumStyle,
@@ -323,8 +361,8 @@ private fun SavedColorRow(
                 AnimatedContent(
                     targetState = copied,
                     transitionSpec = {
-                        (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn()) togetherWith
-                            (scaleOut() + fadeOut())
+                        (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn(tween(150))) togetherWith
+                            (scaleOut() + fadeOut(tween(120)))
                     },
                     label = "saved_copy_anim"
                 ) { isCopied ->

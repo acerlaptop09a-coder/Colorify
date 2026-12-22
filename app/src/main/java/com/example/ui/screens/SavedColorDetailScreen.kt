@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -64,7 +67,7 @@ fun SavedColorDetailScreen(
     LaunchedEffect(item.id) {
         enterScale.animateTo(
             targetValue = 1f,
-            animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMediumLow)
+            animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
         )
     }
 
@@ -82,40 +85,34 @@ fun SavedColorDetailScreen(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar: Back, Centered Colorify Pill, Delete
-            Row(
+            // Top Bar matching reference screenshots: Back | Colorify | Delete
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(top = 14.dp)
+                    .defaultMinSize(minHeight = 52.dp)
             ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
+                BackPillButton(
+                    onBack = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                )
+                BrandPill(modifier = Modifier.align(Alignment.Center))
+                ClayIconButton(
+                    onClick = { onDelete(item) },
+                    contentDescription = stringResource(R.string.cd_delete_color, item.hexCode),
+                    testTag = "detail_delete_button",
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
-                    BackPillButton(onBack = onBack)
-                }
-                BrandPill()
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    ClayIconButton(
-                        onClick = { onDelete(item) },
-                        contentDescription = stringResource(R.string.cd_delete_color, item.hexCode),
-                        testTag = "detail_delete_button"
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
-            // Read-Only Claymorphic Swatch Card matching Home geometry
+            // Large Puffy Read-Only Clay Swatch Card matching exact reference geometry
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -126,7 +123,7 @@ fun SavedColorDetailScreen(
                     .clayCardSurface(
                         cornerRadius = 32.dp,
                         backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-                        elevationDp = 20.dp
+                        elevationDp = 24.dp
                     )
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -134,11 +131,11 @@ fun SavedColorDetailScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
+                        .height(264.dp)
                         .claySwatchSurface(
                             swatchColor = swatchColor,
                             cornerRadius = 24.dp,
-                            elevationDp = 12.dp
+                            elevationDp = 14.dp
                         )
                 )
 
@@ -146,7 +143,7 @@ fun SavedColorDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -165,7 +162,7 @@ fun SavedColorDetailScreen(
                         )
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f))
 
                     HomeCodeRow(
                         label = stringResource(R.string.label_hex),
@@ -194,12 +191,12 @@ fun SavedColorDetailScreen(
                 }
             }
 
-            // Bottom Floating Pill Navigation Dock
-            FloatingClayNavDock(
-                selectedTab = BottomTab.SAVED,
-                onSelectTab = { tab ->
-                    if (tab == BottomTab.HOME) onNavigateHome() else onNavigateSaved()
-                }
+            // Space reserved for shared floating pill navigation dock
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(82.dp)
             )
         }
     }

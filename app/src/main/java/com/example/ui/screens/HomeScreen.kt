@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -11,6 +12,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -31,22 +33,22 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +77,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.color.ColorReading
+import com.example.ui.components.BackPillButton
 import com.example.ui.components.BottomTab
 import com.example.ui.components.BrandPill
 import com.example.ui.components.ClayPrimaryButton
@@ -99,9 +102,14 @@ fun HomeScreen(
     onToggleTheme: () -> Unit,
     onScanClick: () -> Unit,
     onSwipeSave: () -> Boolean,
+    onClearSwatch: () -> Unit,
     onCopy: (String) -> Unit,
     onNavigateSaved: () -> Unit
 ) {
+    if (activeSwatch != null) {
+        BackHandler { onClearSwatch() }
+    }
+
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -113,13 +121,13 @@ fun HomeScreen(
     val maxDragPx = with(density) { 185.dp.toPx() }
     var triggeredHaptic by remember { mutableStateOf(false) }
 
-    // Bounce celebration when a new scanned color arrives
+    // Smooth spring bounce when a scanned color lands on Home
     LaunchedEffect(activeSwatch?.hexCode) {
         if (activeSwatch != null) {
             cardPulse.snapTo(0.88f)
             cardPulse.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.44f, stiffness = Spring.StiffnessMedium)
+                animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMedium)
             )
         }
     }
@@ -141,27 +149,39 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar: Centered Colorify Title & Theme Toggle
-            Row(
+            // Top Bar: Back (when a scanned swatch is open) | Colorify | Theme Toggle
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(top = 14.dp)
+                    .defaultMinSize(minHeight = 52.dp)
             ) {
-                Spacer(modifier = Modifier.weight(1f))
-                BrandPill()
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = activeSwatch != null,
+                    enter = fadeIn(tween(220)) + scaleIn(
+                        initialScale = 0.78f,
+                        animationSpec = ColorifyMotion.SnappyBounceSpring
+                    ),
+                    exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.78f),
+                    modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    ThemeTogglePill(
-                        isDarkMode = isDarkMode,
-                        onToggle = onToggleTheme
+                    BackPillButton(
+                        onBack = {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onClearSwatch()
+                        },
+                        modifier = Modifier.testTag("home_palette_back_button")
                     )
                 }
+                BrandPill(modifier = Modifier.align(Alignment.Center))
+                ThemeTogglePill(
+                    isDarkMode = isDarkMode,
+                    onToggle = onToggleTheme,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
             }
 
-            // Center-Lower Main Claymorphic Swatch Card (Slide Left or Right to Save)
+            // Center Claymorphic Swatch Card + Scan color pill matching exact reference proportions
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -173,9 +193,9 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Behind-card save indicator shown while dragging left or right
+                    // Behind-card save indicator shown while sliding left or right
                     if (activeSwatch != null) {
-                        val indicatorAlpha = ((dragFraction - 0.12f) / 0.6f).coerceIn(0f, 1f)
+                        val indicatorAlpha = ((dragFraction - 0.12f) / 0.55f).coerceIn(0f, 1f)
                         val indicatorScale by animateFloatAsState(
                             targetValue = if (isReadyToSave) 1.08f else 0.90f,
                             animationSpec = ColorifyMotion.SnappyBounceSpring,
@@ -207,7 +227,7 @@ fun HomeScreen(
                                             MaterialTheme.colorScheme.surfaceContainerHigh
                                         },
                                         isActive = isReadyToSave || isSaved,
-                                        elevationDp = 10.dp
+                                        elevationDp = 12.dp
                                     )
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -247,7 +267,7 @@ fun HomeScreen(
                     // Swipeable Clay Swatch Card
                     val animatedSwatchColor by animateColorAsState(
                         targetValue = activeSwatch?.composeColor ?: Color.White,
-                        animationSpec = ColorifyMotion.ColorSpring,
+                        animationSpec = ColorifyMotion.ColorTween,
                         label = "home_swatch_color"
                     )
 
@@ -267,7 +287,7 @@ fun HomeScreen(
                                     onHorizontalDrag = { change, dragAmount ->
                                         change.consume()
                                         scope.launch {
-                                            val resistance = if (activeSwatch == null) 0.32f else 0.85f
+                                            val resistance = if (activeSwatch == null) 0.30f else 0.85f
                                             val next = (swipeOffset.value + dragAmount * resistance)
                                                 .coerceIn(-maxDragPx, maxDragPx)
                                             swipeOffset.snapTo(next)
@@ -298,7 +318,7 @@ fun HomeScreen(
                                             swipeOffset.animateTo(
                                                 targetValue = 0f,
                                                 animationSpec = spring(
-                                                    dampingRatio = 0.50f,
+                                                    dampingRatio = 0.52f,
                                                     stiffness = Spring.StiffnessMediumLow
                                                 )
                                             )
@@ -317,147 +337,154 @@ fun HomeScreen(
                             .clayCardSurface(
                                 cornerRadius = 32.dp,
                                 backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-                                elevationDp = 20.dp
+                                elevationDp = 24.dp
                             )
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Inner Clay Swatch Canvas
+                        // Inner Clay Swatch Canvas — exact serene "blank" state from reference screenshots
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(256.dp)
+                                .height(264.dp)
                                 .claySwatchSurface(
                                     swatchColor = animatedSwatchColor,
                                     cornerRadius = 24.dp,
-                                    elevationDp = 10.dp
+                                    elevationDp = 14.dp
                                 )
                                 .padding(16.dp)
                         ) {
-                            if (activeSwatch == null) {
-                                Column(
-                                    modifier = Modifier.align(Alignment.Center),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
+                            AnimatedContent(
+                                targetState = activeSwatch == null,
+                                transitionSpec = {
+                                    fadeIn(tween(240)) togetherWith fadeOut(tween(180))
+                                },
+                                modifier = Modifier.align(Alignment.Center),
+                                label = "blank_label_anim"
+                            ) { isBlank ->
+                                if (isBlank) {
                                     Text(
                                         text = stringResource(R.string.home_blank),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = Color(0xFF4D453E)
                                     )
-                                    Text(
-                                        text = stringResource(R.string.home_blank_hint),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF7F756D)
-                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.size(1.dp))
                                 }
-                            } else {
-                                // Saved badge pops in only after swiping left or right
-                                androidx.compose.animation.AnimatedVisibility(
-                                    visible = isSaved,
-                                    enter = scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn(),
-                                    exit = scaleOut() + fadeOut(),
-                                    modifier = Modifier.align(Alignment.TopEnd)
+                            }
+
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = activeSwatch != null && isSaved,
+                                enter = scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn(tween(180)),
+                                exit = scaleOut() + fadeOut(tween(140)),
+                                modifier = Modifier.align(Alignment.TopEnd)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clayCardSurface(
+                                            cornerRadius = 999.dp,
+                                            backgroundColor = MaterialTheme.colorScheme.primary,
+                                            isActive = true,
+                                            elevationDp = 8.dp
+                                        )
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .clayCardSurface(
-                                                cornerRadius = 999.dp,
-                                                backgroundColor = MaterialTheme.colorScheme.primary,
-                                                isActive = true,
-                                                elevationDp = 6.dp
-                                            )
-                                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.BookmarkAdded,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.action_saved_swatch),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimary
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.BookmarkAdded,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.action_saved_swatch),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
                                 }
                             }
                         }
 
-                        // Color Code Readout Section
-                        if (activeSwatch == null) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.label_hex),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = "#FFFFFF",
-                                    style = MonoMediumStyle,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                // Closest color name + active panel profile
+                        // Color Code Readout Section — exact minimal HEX row when blank
+                        AnimatedContent(
+                            targetState = activeSwatch,
+                            transitionSpec = {
+                                (fadeIn(tween(260)) + scaleIn(initialScale = 0.96f)) togetherWith
+                                    (fadeOut(tween(180)) + scaleOut(targetScale = 0.96f))
+                            },
+                            label = "home_code_anim"
+                        ) { swatch ->
+                            if (swatch == null) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = activeSwatch.colorName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = activeSwatch.displayProfile,
-                                        style = MonoSmallStyle,
+                                        text = stringResource(R.string.label_hex),
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    Text(
+                                        text = "#FFFFFF",
+                                        style = MonoMediumStyle,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
                                 }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = swatch.colorName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = swatch.displayProfile,
+                                            style = MonoSmallStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
 
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f))
 
-                                HomeCodeRow(
-                                    label = stringResource(R.string.label_hex),
-                                    value = activeSwatch.hexCode,
-                                    onCopy = {
-                                        copyToClipboard(context, "HEX", activeSwatch.hexCode)
-                                        onCopy(activeSwatch.hexCode)
-                                    }
-                                )
-                                HomeCodeRow(
-                                    label = stringResource(R.string.label_rgb),
-                                    value = activeSwatch.rgbFormatted,
-                                    onCopy = {
-                                        copyToClipboard(context, "RGB", activeSwatch.rgbCopyValue)
-                                        onCopy(activeSwatch.rgbCopyValue)
-                                    }
-                                )
-                                HomeCodeRow(
-                                    label = stringResource(R.string.label_hsl),
-                                    value = activeSwatch.hslFormatted,
-                                    onCopy = {
-                                        copyToClipboard(context, "HSL", activeSwatch.hslCopyValue)
-                                        onCopy(activeSwatch.hslCopyValue)
-                                    }
-                                )
+                                    HomeCodeRow(
+                                        label = stringResource(R.string.label_hex),
+                                        value = swatch.hexCode,
+                                        onCopy = {
+                                            copyToClipboard(context, "HEX", swatch.hexCode)
+                                            onCopy(swatch.hexCode)
+                                        }
+                                    )
+                                    HomeCodeRow(
+                                        label = stringResource(R.string.label_rgb),
+                                        value = swatch.rgbFormatted,
+                                        onCopy = {
+                                            copyToClipboard(context, "RGB", swatch.rgbCopyValue)
+                                            onCopy(swatch.rgbCopyValue)
+                                        }
+                                    )
+                                    HomeCodeRow(
+                                        label = stringResource(R.string.label_hsl),
+                                        value = swatch.hslFormatted,
+                                        onCopy = {
+                                            copyToClipboard(context, "HSL", swatch.hslCopyValue)
+                                            onCopy(swatch.hslCopyValue)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -466,8 +493,8 @@ fun HomeScreen(
                 // Subtle directional cue for swipe-to-save when a color is scanned
                 AnimatedVisibility(
                     visible = activeSwatch != null,
-                    enter = fadeIn() + scaleIn(animationSpec = ColorifyMotion.BounceSpring),
-                    exit = fadeOut() + scaleOut()
+                    enter = fadeIn(tween(240)) + scaleIn(animationSpec = ColorifyMotion.BounceSpring),
+                    exit = fadeOut(tween(160)) + scaleOut()
                 ) {
                     Row(
                         modifier = Modifier.padding(top = 14.dp),
@@ -498,15 +525,17 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // Primary Scan Color Button
+                // Compact centered Scan color clay pill button matching reference screenshots
                 ClayPrimaryButton(
                     text = stringResource(R.string.action_scan_color),
                     onClick = onScanClick,
+                    horizontalPadding = 24.dp,
+                    verticalPadding = 12.dp,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.PhotoCamera,
+                            imageVector = Icons.Outlined.PhotoCamera,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(20.dp)
@@ -516,12 +545,12 @@ fun HomeScreen(
                 )
             }
 
-            // Bottom Floating Pill Navigation Dock
-            FloatingClayNavDock(
-                selectedTab = BottomTab.HOME,
-                onSelectTab = { tab ->
-                    if (tab == BottomTab.SAVED) onNavigateSaved()
-                }
+            // Space reserved for shared floating pill navigation dock
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(82.dp)
             )
         }
     }
@@ -581,8 +610,8 @@ internal fun HomeCodeRow(
             AnimatedContent(
                 targetState = copied,
                 transitionSpec = {
-                    (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn()) togetherWith
-                        (scaleOut() + fadeOut())
+                    (scaleIn(animationSpec = ColorifyMotion.SnappyBounceSpring) + fadeIn(tween(150))) togetherWith
+                        (scaleOut() + fadeOut(tween(120)))
                 },
                 label = "copy_icon_anim"
             ) { isCopied ->

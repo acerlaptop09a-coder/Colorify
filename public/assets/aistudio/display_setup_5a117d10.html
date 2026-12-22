@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Display Setup — Chroma Cream</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#443627',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#5C4D3C',
+        'light-on-primary-container': '#D3BEA9',
+        'light-secondary': '#665D54',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EDE0D5',
+        'light-on-secondary-container': '#6C635A',
+        'light-tertiary': '#323944',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#49505B',
+        'light-on-tertiary-container': '#BBC2CF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF8F5',
+        'light-on-background': '#1D1B1A',
+        'light-surface': '#FEF8F5',
+        'light-surface-dim': '#DFD9D6',
+        'light-surface-bright': '#FEF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F2EF',
+        'light-surface-container': '#F3EDEA',
+        'light-surface-container-high': '#EDE7E4',
+        'light-surface-container-highest': '#E7E1DE',
+        'light-on-surface': '#1D1B1A',
+        'light-surface-variant': '#EDE0D6',
+        'light-on-surface-variant': '#4D453E',
+        'light-outline': '#7F756D',
+        'light-outline-variant': '#D0C5BA',
+        'light-inverse-surface': '#32302E',
+        'light-inverse-on-surface': '#F6EFEC',
+        'light-inverse-primary': '#D8C3AD',
+        'dark-primary': '#D8C3AD',
+        'dark-on-primary': '#3B2E1F',
+        'dark-primary-container': '#5C4D3C',
+        'dark-on-primary-container': '#D3BEA9',
+        'dark-secondary': '#D0C4BA',
+        'dark-on-secondary': '#362F28',
+        'dark-secondary-container': '#4D453D',
+        'dark-on-secondary-container': '#BFB3A9',
+        'dark-tertiary': '#C0C7D4',
+        'dark-on-tertiary': '#2A313B',
+        'dark-tertiary-container': '#49505B',
+        'dark-on-tertiary-container': '#BBC2CF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#151312',
+        'dark-on-background': '#E7E1DE',
+        'dark-surface': '#151312',
+        'dark-surface-dim': '#151312',
+        'dark-surface-bright': '#3B3937',
+        'dark-surface-container-lowest': '#0F0E0C',
+        'dark-surface-container-low': '#1D1B1A',
+        'dark-surface-container': '#211F1E',
+        'dark-surface-container-high': '#2C2A28',
+        'dark-surface-container-highest': '#373432',
+        'dark-on-surface': '#E7E1DE',
+        'dark-surface-variant': '#4D453E',
+        'dark-on-surface-variant': '#D0C5BA',
+        'dark-outline': '#998F86',
+        'dark-outline-variant': '#4D453E',
+        'dark-inverse-surface': '#E7E1DE',
+        'dark-inverse-on-surface': '#32302E',
+        'dark-inverse-primary': '#6C5C4A',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Bitter"', 'sans-serif'],
+        'headline': ['"Bitter"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['15px', { lineHeight: '22px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; } .clay-card { box-shadow: 0 20px 40px -12px rgba(68, 54, 39, 0.14), 0 6px 14px -4px rgba(68, 54, 39, 0.08), inset 6px 6px 12px rgba(255, 255, 255, 0.85), inset -6px -6px 14px rgba(208, 197, 186, 0.55); } .clay-swatch { box-shadow: 0 10px 24px -8px rgba(68, 54, 39, 0.10), inset 5px 5px 10px rgba(255, 255, 255, 0.95), inset -5px -5px 12px rgba(218, 209, 200, 0.45); } .clay-pill { box-shadow: 0 14px 28px -8px rgba(68, 54, 39, 0.15), 0 4px 10px -2px rgba(68, 54, 39, 0.08), inset 4px 4px 8px rgba(255, 255, 255, 0.85), inset -4px -4px 10px rgba(208, 197, 186, 0.50); } .clay-pill-active { box-shadow: 0 8px 16px -4px rgba(68, 54, 39, 0.28), inset 3px 3px 6px rgba(255, 255, 255, 0.22), inset -3px -3px 6px rgba(32, 24, 16, 0.35); } .dark .clay-card { box-shadow: 0 22px 44px -12px rgba(0, 0, 0, 0.65), 0 6px 14px -4px rgba(0, 0, 0, 0.45), inset 5px 5px 10px rgba(255, 245, 235, 0.07), inset -6px -6px 14px rgba(0, 0, 0, 0.65); } .dark .clay-swatch { box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.45), inset 5px 5px 10px rgba(255, 255, 255, 0.95), inset -5px -5px 12px rgba(218, 209, 200, 0.45); } .dark .clay-pill { box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.60), 0 4px 10px -2px rgba(0, 0, 0, 0.40), inset 4px 4px 8px rgba(255, 245, 235, 0.08), inset -4px -4px 10px rgba(0, 0, 0, 0.60); } .dark .clay-pill-active { box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.50), inset 3px 3px 6px rgba(255, 255, 255, 0.45), inset -3px -3px 6px rgba(68, 54, 39, 0.35); }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased">
+  <div class="min-h-[884px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col justify-between px-page-margin pt-gutter-lg pb-gutter-lg gap-gutter-lg max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Bar: Step pill, Centered Colorify Title & Theme Toggle -->
+    <header class="w-full grid grid-cols-[1fr_auto_1fr] items-center pt-gutter-xs gap-gutter-xs">
+      <div class="flex justify-start">
+        <div class="inline-flex items-center rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high px-gutter-md py-gutter-xs clay-pill">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">1 / 1</span>
+        </div>
+      </div>
+
+      <span class="inline-flex items-center justify-center rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm clay-pill-active font-display text-title-md" data-design-text-token="title-md">Colorify</span>
+
+      <div class="flex items-center justify-end gap-gutter-xs">
+        <button id="skip-btn" type="button" class="inline-flex items-center justify-center rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change" data-design-text-token="label-sm">Skip</button>
+        <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Switch to dark mode" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface clay-pill transition-transform duration-state-change ease-state-change active:scale-[0.96]">
+          <span id="theme-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Onboarding Question & Display Type Selector -->
+    <main class="w-full flex flex-col gap-gutter-lg my-auto">
+      <div class="flex flex-col gap-gutter-sm">
+        <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg-mobile">What display type does your phone use?</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">We tune color output to your panel so every swatch reflects its true, real-world shade.</p>
+      </div>
+
+      <!-- Claymorphic Display Options Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section aria-label="Display type options" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-xl bg-light-surface-container dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-md clay-card">
+        <div id="display-grid" class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Select display type">
+
+          <button type="button" role="radio" aria-checked="true" data-display="AMOLED" data-profile="sRGB Match" class="display-option flex flex-col items-start justify-between gap-gutter-xs rounded-lg p-gutter-md text-left transition-all duration-state-change ease-state-change bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary clay-pill-active">
+            <div class="w-full flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">AMOLED</span>
+              <span class="option-check material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <span class="option-sub font-label text-label-sm text-light-on-primary/80 dark:text-dark-on-primary/80" data-design-text-token="label-sm">Deep contrast</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" data-display="Super AMOLED" data-profile="DCI-P3" class="display-option flex flex-col items-start justify-between gap-gutter-xs rounded-lg p-gutter-md text-left transition-all duration-state-change ease-state-change bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface clay-pill">
+            <div class="w-full flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Super AMOLED</span>
+              <span class="option-check material-symbols-outlined text-[18px] hidden" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <span class="option-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Wide gamut</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" data-display="LTPO" data-profile="True-tone" class="display-option flex flex-col items-start justify-between gap-gutter-xs rounded-lg p-gutter-md text-left transition-all duration-state-change ease-state-change bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface clay-pill">
+            <div class="w-full flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">LTPO</span>
+              <span class="option-check material-symbols-outlined text-[18px] hidden" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <span class="option-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">True-tone OLED</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" data-display="LTPS" data-profile="Crisp sRGB" class="display-option flex flex-col items-start justify-between gap-gutter-xs rounded-lg p-gutter-md text-left transition-all duration-state-change ease-state-change bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface clay-pill">
+            <div class="w-full flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">LTPS</span>
+              <span class="option-check material-symbols-outlined text-[18px] hidden" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <span class="option-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">High-density</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" data-display="LCD" data-profile="Natural IPS" class="display-option flex flex-col items-start justify-between gap-gutter-xs rounded-lg p-gutter-md text-left transition-all duration-state-change ease-state-change bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface clay-pill">
+            <div class="w-full flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">LCD</span>
+              <span class="option-check material-symbols-outlined text-[18px] hidden" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <span class="option-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">IPS / Backlit</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" data-display="TFT" data-profile="Gamma+" class="display-option flex flex-col items-start justify-between gap-gutter-xs rounded-lg p-gutter-md text-left transition-all duration-state-change ease-state-change bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface clay-pill">
+            <div class="w-full flex items-center justify-between gap-gutter-xs">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">TFT</span>
+              <span class="option-check material-symbols-outlined text-[18px] hidden" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <span class="option-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Classic matrix</span>
+          </button>
+
+        </div>
+
+        <!-- Live Calibration Summary Row -->
+        <div class="flex items-center justify-between gap-gutter-sm rounded-lg bg-light-surface-container-high dark:bg-dark-surface-container-high px-gutter-md py-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">palette</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Profile</span>
+          </div>
+          <span id="profile-summary" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="mono-sm">AMOLED · sRGB Match</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Primary CTA -->
+    <footer class="w-full flex flex-col gap-gutter-sm pt-gutter-xs pb-gutter-xs">
+      <!-- COMPONENT: button-with-icon -->
+      <button id="continue-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-lg py-gutter-md clay-pill-active transition-transform duration-state-change ease-state-change active:scale-[0.98]">
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Continue to app</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </button>
+    </footer>
+
+  </div>
+  <script>
+    (function () {
+      var themeBtn = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+      if (themeBtn && themeIcon) {
+        themeBtn.addEventListener('click', function () {
+          var isDark = document.documentElement.classList.toggle('dark');
+          themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+          themeBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        });
+      }
+
+      var options = document.querySelectorAll('.display-option');
+      var summary = document.getElementById('profile-summary');
+      var activeClasses = ['bg-light-primary', 'dark:bg-dark-primary', 'text-light-on-primary', 'dark:text-dark-on-primary', 'clay-pill-active'];
+      var idleClasses = ['bg-light-surface-container-high', 'dark:bg-dark-surface-container-high', 'text-light-on-surface', 'dark:text-dark-on-surface', 'clay-pill'];
+      var activeSubClasses = ['text-light-on-primary/80', 'dark:text-dark-on-primary/80'];
+      var idleSubClasses = ['text-light-on-surface-variant', 'dark:text-dark-on-surface-variant'];
+
+      options.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          options.forEach(function (o) {
+            o.setAttribute('aria-checked', 'false');
+            activeClasses.forEach(function (c) { o.classList.remove(c); });
+            idleClasses.forEach(function (c) { o.classList.add(c); });
+            var check = o.querySelector('.option-check');
+            if (check) check.classList.add('hidden');
+            var sub = o.querySelector('.option-sub');
+            if (sub) {
+              activeSubClasses.forEach(function (c) { sub.classList.remove(c); });
+              idleSubClasses.forEach(function (c) { sub.classList.add(c); });
+            }
+          });
+
+          opt.setAttribute('aria-checked', 'true');
+          idleClasses.forEach(function (c) { opt.classList.remove(c); });
+          activeClasses.forEach(function (c) { opt.classList.add(c); });
+          var activeCheck = opt.querySelector('.option-check');
+          if (activeCheck) activeCheck.classList.remove('hidden');
+          var activeSub = opt.querySelector('.option-sub');
+          if (activeSub) {
+            idleSubClasses.forEach(function (c) { activeSub.classList.remove(c); });
+            activeSubClasses.forEach(function (c) { activeSub.classList.add(c); });
+          }
+
+          if (summary) {
+            summary.textContent = opt.getAttribute('data-display') + ' · ' + opt.getAttribute('data-profile');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

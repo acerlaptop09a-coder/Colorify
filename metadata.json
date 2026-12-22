@@ -1,0 +1,6 @@
+{
+  "name": "Colorify",
+  "description": "Offline tactile color scanner with front-camera accuracy, panel calibration, and local swatch storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
